@@ -2,48 +2,47 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Model;
+use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Model
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    use HasApiTokens;
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'chat_id',
+        'full_name',
+        'phone',
+        'region',
+        'age',
+        'family_status',
+        'family_members',
+        'workplace',
+        'budget_min',
+        'budget_max',
+        'lang',
+        'state',
+        'state_data',
+        'is_completed',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    // chat_id orqali foydalanuvchi topish
+    public static function findByChatId(int $chatId): ?self
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return self::where('chat_id', $chatId)->first();
+    }
+
+    // Holatni yangilash (savol-javob jarayonida)
+    public function updateState(string $state, mixed $data = null): void
+    {
+        $this->update([
+            'state'      => $state,
+            'state_data' => $data ? json_encode($data) : null,
+        ]);
+    }
+
+    // state_data ni array qilib olish
+    public function getStateDataArray(): array
+    {
+        return $this->state_data ? json_decode($this->state_data, true) : [];
     }
 }
