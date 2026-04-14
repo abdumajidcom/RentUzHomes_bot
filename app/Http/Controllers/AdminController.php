@@ -41,6 +41,12 @@ class AdminController extends Controller
 
     public function storeQuestion(Request $request)
     {
+        $order = $request->order ?? 0;
+
+
+        // Shu orderdan katta yoki teng savollarni 1 ga oshir
+        Question::where('order', '>=', $order)->increment('order');
+
         Question::create([
             'key'        => $request->key,
             'text_uz'    => $request->text_uz,
@@ -48,30 +54,57 @@ class AdminController extends Controller
             'type'       => $request->type,
             'options_uz' => $request->type === 'choice' ? explode("\n", trim($request->options_uz)) : null,
             'options_ru' => $request->type === 'choice' ? explode("\n", trim($request->options_ru)) : null,
-            'order'      => $request->order ?? 0,
+            'order'      => $order,
             'is_active'  => $request->has('is_active'),
         ]);
+
         return back()->with('success', 'Savol qo\'shildi!');
     }
 
     public function updateQuestion(Request $request, $id)
     {
         $question = Question::findOrFail($id);
+        $newOrder = $request->order ?? 0;
+        $oldOrder = $question->order;
+
+        // Agar order o'zgargan bo'lsa — boshqalarni siljit
+        if ($newOrder != $oldOrder) {
+            if ($newOrder > $oldOrder) {
+                // Pastga siljigan — oradagilarni 1 ga kamayt
+                Question::where('id', '!=', $id)
+                    ->whereBetween('order', [$oldOrder + 1, $newOrder])
+                    ->decrement('order');
+            } else {
+                // Yuqoriga siljigan — oradagilarni 1 ga oshir
+                Question::where('id', '!=', $id)
+                    ->whereBetween('order', [$newOrder, $oldOrder - 1])
+                    ->increment('order');
+            }
+        }
+
         $question->update([
             'text_uz'    => $request->text_uz,
             'text_ru'    => $request->text_ru,
             'type'       => $request->type,
             'options_uz' => $request->type === 'choice' ? explode("\n", trim($request->options_uz)) : null,
             'options_ru' => $request->type === 'choice' ? explode("\n", trim($request->options_ru)) : null,
-            'order'      => $request->order ?? 0,
+            'order'      => $newOrder,
             'is_active'  => $request->has('is_active'),
         ]);
+
         return back()->with('success', 'Savol yangilandi!');
     }
 
     public function deleteQuestion($id)
     {
-        Question::findOrFail($id)->delete();
+        $question = Question::findOrFail($id);
+        $order = $question->order;
+
+        $question->delete();
+
+
+        Question::where('order', '>', $order)->decrement('order');
+
         return back()->with('success', 'Savol o\'chirildi!');
     }
 

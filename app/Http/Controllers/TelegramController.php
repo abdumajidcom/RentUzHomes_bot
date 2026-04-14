@@ -275,9 +275,15 @@ class TelegramController extends Controller
     // ===== ADMINGA XABAR =====
     public function notifyAdmin(string $text): void
     {
-        $adminChatId = env('ADMIN_CHAT_ID');
-        if ($adminChatId) {
-            $this->sendMessage((int)$adminChatId, $text);
+        $recipients = [
+            env('ADMIN_CHAT_ID'),
+            env('ADMIN_PERSONAL_ID'),
+        ];
+
+        foreach ($recipients as $chatId) {
+            if ($chatId) {
+                $this->sendMessage((int)$chatId, $text);
+            }
         }
     }
 
